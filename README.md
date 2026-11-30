@@ -73,6 +73,23 @@ The API executable is `bin/api.exe` on Windows and `bin/api` on Linux and macOS.
 If Make is installed, `make run`, `make test`, `make vet`,
 `make build`, and `make fmt` are also available.
 
+## CI/CD
+
+Chaque pull request est vérifiée automatiquement par GitHub Actions
+(`.github/workflows/ci.yml`) :
+
+- **lint** : `golangci-lint` (config commune à tous les repos Go dans `.golangci.yml`) ;
+- **test** : `go build`, `go vet` et tous les tests unitaires (`go test -race`) ;
+- **docker** : construction de l'image Docker, qui relance elle-même les tests.
+
+Le merge dans `main` n'est possible que si ces checks sont verts. Les tests tournent
+aussi à chaque `docker build` / `docker compose up --build` : une image ne se construit
+pas si un test échoue (`--build-arg SKIP_TESTS=true` pour passer outre en debug).
+
+En local : `make lint`, `make test`, et `make hooks` (une fois) pour que chaque
+`git push` lance les mêmes contrôles. Tout est détaillé dans
+[docs/PIPELINE.md](docs/PIPELINE.md).
+
 ## Docker
 
 A development `Dockerfile` runs the API with hot-reload (via [air](https://github.com/air-verse/air)),
