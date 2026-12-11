@@ -11,6 +11,49 @@ import (
 	"security/internal/repository"
 )
 
+func (r *pipelineRepository) ListAgentSummaries(_ context.Context, status string, page, limit int) ([]model.AgentSecuritySummary, int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	latest := make(map[uuid.UUID]model.PipelineRun)
+	for _, run := range r.runs {
+		prev, exists := latest[run.AgentID]
+		if !exists || run.CreatedAt.After(prev.CreatedAt) {
+			latest[run.AgentID] = run
+		}
+	}
+
+	var summaries []model.AgentSecuritySummary
+	for _, run := range latest {
+		if status != "" && run.Status != status {
+			continue
+		}
+		summaries = append(summaries, model.AgentSecuritySummary{
+			AgentID:      run.AgentID,
+			AgentName:    run.AgentName,
+			VersionLabel: run.VersionLabel,
+			Status:       run.Status,
+			Decision:     run.Decision,
+			DecidedBy:    run.DecidedBy,
+			CreatedAt:    run.CreatedAt,
+		})
+	}
+	sort.Slice(summaries, func(i, j int) bool {
+		return summaries[i].CreatedAt.After(summaries[j].CreatedAt)
+	})
+
+	total := len(summaries)
+	start := (page - 1) * limit
+	if start >= total {
+		return []model.AgentSecuritySummary{}, total, nil
+	}
+	end := start + limit
+	if end > total {
+		end = total
+	}
+	return summaries[start:end], total, nil
+}
+
 // pipelineRepository is an in-memory stand-in until PostgreSQL is wired.
 // It starts empty, so a decision on an unknown run returns ErrNotFound.
 type pipelineRepository struct {

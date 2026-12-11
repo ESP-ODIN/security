@@ -114,6 +114,7 @@ func TestSecurityRoutesRequireAuth(t *testing.T) {
 		{http.MethodGet, "/api/v1/agents/" + agentID.String() + "/versions/" + versionID.String() + "/security/report"},
 		{http.MethodGet, "/api/v1/agents/" + agentID.String() + "/versions/" + versionID.String() + "/permissions"},
 		{http.MethodGet, "/api/v1/admin/security/pipeline-runs"},
+		{http.MethodGet, "/api/v1/admin/security/agents"},
 	}
 	for _, tc := range paths {
 		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
@@ -272,6 +273,72 @@ func TestAdminRoutes(t *testing.T) {
 			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
 		}
 	})
+
+	t.Run("list agents as admin", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, authed(t, authn, adminID, http.MethodGet, "/api/v1/admin/security/agents", ""))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
+		}
+		var body struct {
+			Data  []json.RawMessage `json:"data"`
+			Total int               `json:"total"`
+			Page  int               `json:"page"`
+			Limit int               `json:"limit"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body.Data == nil || body.Page != 1 || body.Limit != 20 {
+			t.Fatalf("body = %s, err = %v", rec.Body, err)
+		}
+	})
+
+	t.Run("list agents forbidden for non-admin", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, authed(t, authn, userID, http.MethodGet, "/api/v1/admin/security/agents", ""))
+		if rec.Code != http.StatusForbidden || decodeError(t, rec) != "admin access required" {
+			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
+		}
+	})
+
+	t.Run("list agents without auth", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/admin/security/agents", nil))
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("status = %d, want %d", rec.Code, http.StatusUnauthorized)
+		}
+	})
+
+	t.Run("list agents with status filter", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, authed(t, authn, adminID, http.MethodGet, "/api/v1/admin/security/agents?status=approved", ""))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
+		}
+		var body struct {
+			Data  []json.RawMessage `json:"data"`
+			Total int               `json:"total"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatalf("body = %s, err = %v", rec.Body, err)
+		}
+		if body.Total != 0 || len(body.Data) != 0 {
+			t.Fatalf("expected empty data, got %d items", len(body.Data))
+		}
+	})
+
+	t.Run("list agents with pagination", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, authed(t, authn, adminID, http.MethodGet, "/api/v1/admin/security/agents?page=2&limit=5", ""))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
+		}
+		var body struct {
+			Page  int `json:"page"`
+			Limit int `json:"limit"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body.Page != 2 || body.Limit != 5 {
+			t.Fatalf("body = %s, err = %v", rec.Body, err)
+		}
+	})
 }
 
 func TestSwagger(t *testing.T) {
@@ -291,7 +358,7 @@ func TestSwagger(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &spec); err != nil {
 		t.Fatalf("invalid spec: %v", err)
 	}
-	for _, path := range []string{"/health", "/ready", "/api/v1/agents/{id}/versions", "/api/v1/admin/security/pipeline-runs"} {
+	for _, path := range []string{"/health", "/ready", "/api/v1/agents/{id}/versions", "/api/v1/admin/security/pipeline-runs", "/api/v1/admin/security/agents"} {
 		if _, ok := spec.Paths[path]; !ok {
 			t.Fatalf("spec is missing %s; regenerate it with `go tool swag init -g cmd/api/main.go -o docs --parseInternal`", path)
 		}

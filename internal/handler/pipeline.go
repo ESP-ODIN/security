@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/google/uuid"
 
@@ -82,6 +83,38 @@ func (h *PipelineHandler) Decide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	resp, err := h.svc.Decide(r.Context(), runID, adminID, body)
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
+// ListAgents godoc
+//
+//	@Summary		List agents with security status
+//	@Description	Admin view of agents with their latest pipeline run status, decision, and version info. Supports ?status= filter and ?page=&limit= pagination.
+//	@Tags			admin
+//	@Produce		json
+//	@Param			status	query		string	false	"Filter by pipeline status"
+//	@Param			page	query		int		false	"Page number (default 1)"
+//	@Param			limit	query		int		false	"Items per page (default 20, max 100)"
+//	@Success		200		{object}	dto.AgentSecurityListResponse
+//	@Failure		401		{string}	string	"unauthorized"
+//	@Failure		403		{object}	dto.ErrorResponse
+//	@Failure		500		{object}	dto.ErrorResponse
+//	@Security		BearerAuth
+//	@Router			/api/v1/admin/security/agents [get]
+func (h *PipelineHandler) ListAgents(w http.ResponseWriter, r *http.Request) {
+	if _, ok := h.adminID(w, r); !ok {
+		return
+	}
+	q := r.URL.Query()
+	status := q.Get("status")
+	page, _ := strconv.Atoi(q.Get("page"))
+	limit, _ := strconv.Atoi(q.Get("limit"))
+
+	resp, err := h.svc.ListAgents(r.Context(), status, page, limit)
 	if err != nil {
 		writeServiceError(w, err)
 		return

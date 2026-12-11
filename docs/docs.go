@@ -15,6 +15,69 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/api/v1/admin/security/agents": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Admin view of agents with their latest pipeline run status, decision, and version info. Supports ?status= filter and ?page=\u0026limit= pagination.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "List agents with security status",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter by pipeline status",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number (default 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page (default 20, max 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AgentSecurityListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/admin/security/pipeline-runs": {
             "get": {
                 "security": [
@@ -460,6 +523,26 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "dto.AgentSecurityListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AgentSecuritySummary"
+                    }
+                },
+                "limit": {
+                    "type": "integer"
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
         "dto.DecisionRequest": {
             "type": "object",
             "properties": {
@@ -610,6 +693,34 @@ const docTemplate = `{
                 }
             }
         },
+        "model.AgentSecuritySummary": {
+            "type": "object",
+            "properties": {
+                "agent_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "agent_name": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "decided_by": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "decision": {
+                    "type": "string"
+                },
+                "latest_version": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
         "model.Finding": {
             "type": "object",
             "properties": {
@@ -639,6 +750,12 @@ const docTemplate = `{
                     "type": "string",
                     "format": "uuid"
                 },
+                "agent_name": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
                 "decided_by": {
                     "type": "string",
                     "format": "uuid"
@@ -662,6 +779,9 @@ const docTemplate = `{
                 "version_id": {
                     "type": "string",
                     "format": "uuid"
+                },
+                "version_label": {
+                    "type": "string"
                 }
             }
         }
