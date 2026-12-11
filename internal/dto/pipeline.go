@@ -26,6 +26,14 @@ type DecisionResponse struct {
 	DecidedBy uuid.UUID `json:"decided_by" format:"uuid" swaggertype:"string"`
 }
 
+// AgentSecurityListResponse lists agents with their latest security status.
+type AgentSecurityListResponse struct {
+	Data  []model.AgentSecuritySummary `json:"data"`
+	Total int                          `json:"total"`
+	Page  int                          `json:"page"`
+	Limit int                          `json:"limit"`
+}
+
 // ErrorResponse is a generic API error payload.
 type ErrorResponse struct {
 	Error string `json:"error" example:"invalid agent id"`

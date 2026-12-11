@@ -62,3 +62,22 @@ func (s *pipelineService) Decide(ctx context.Context, runID, adminID uuid.UUID, 
 		DecidedBy: decidedBy,
 	}, nil
 }
+
+func (s *pipelineService) ListAgents(ctx context.Context, status string, page, limit int) (dto.AgentSecurityListResponse, error) {
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 || limit > 100 {
+		limit = 20
+	}
+	summaries, total, err := s.repo.ListAgentSummaries(ctx, status, page, limit)
+	if err != nil {
+		return dto.AgentSecurityListResponse{}, translate(err)
+	}
+	return dto.AgentSecurityListResponse{
+		Data:  summaries,
+		Total: total,
+		Page:  page,
+		Limit: limit,
+	}, nil
+}
