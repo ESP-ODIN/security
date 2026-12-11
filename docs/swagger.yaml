@@ -1,5 +1,18 @@
 basePath: /
 definitions:
+  dto.AgentSecurityListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/model.AgentSecuritySummary'
+        type: array
+      limit:
+        type: integer
+      page:
+        type: integer
+      total:
+        type: integer
+    type: object
   dto.DecisionRequest:
     properties:
       decision:
@@ -101,6 +114,25 @@ definitions:
       status:
         type: string
     type: object
+  model.AgentSecuritySummary:
+    properties:
+      agent_id:
+        format: uuid
+        type: string
+      agent_name:
+        type: string
+      created_at:
+        type: string
+      decided_by:
+        format: uuid
+        type: string
+      decision:
+        type: string
+      latest_version:
+        type: string
+      status:
+        type: string
+    type: object
   model.Finding:
     properties:
       message:
@@ -120,6 +152,10 @@ definitions:
       agent_id:
         format: uuid
         type: string
+      agent_name:
+        type: string
+      created_at:
+        type: string
       decided_by:
         format: uuid
         type: string
@@ -137,6 +173,8 @@ definitions:
       version_id:
         format: uuid
         type: string
+      version_label:
+        type: string
     type: object
 info:
   contact: {}
@@ -145,6 +183,47 @@ info:
   title: ODIN Security API
   version: "1.0"
 paths:
+  /api/v1/admin/security/agents:
+    get:
+      description: Admin view of agents with their latest pipeline run status, decision,
+        and version info. Supports ?status= filter and ?page=&limit= pagination.
+      parameters:
+      - description: Filter by pipeline status
+        in: query
+        name: status
+        type: string
+      - description: Page number (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Items per page (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AgentSecurityListResponse'
+        "401":
+          description: unauthorized
+          schema:
+            type: string
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List agents with security status
+      tags:
+      - admin
   /api/v1/admin/security/pipeline-runs:
     get:
       description: Lists security pipeline runs, typically those awaiting manual review.
