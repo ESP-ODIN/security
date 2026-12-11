@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/ESP-ODIN/authkit-go"
+	"github.com/joho/godotenv"
 
 	"security/config"
 	"security/db"
@@ -40,6 +41,7 @@ func main() {
 }
 
 func run() error {
+	_ = godotenv.Load()
 	cfg, err := config.Load()
 	if err != nil {
 		return err
